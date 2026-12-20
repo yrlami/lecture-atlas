@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>강의노트 아틀라스</title>
+<meta name="description" content="과목을 고르고 스크롤하면 덱이 하나씩 펼쳐지는 강의노트 모음">
+<meta name="theme-color" content="#0b0c0e">
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%230b0c0e'/%3E%3Cpath d='M3 10h4v3H3zM7 7h3v6H7zM10 3h3v10h-3z' fill='%23f7dc4a'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="style.css">
+<link rel="modulepreload" href="world.js"><link rel="modulepreload" href="props.js">
+</head>
+<body>
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<canvas id="scene" aria-hidden="true"></canvas>
+<div id="veil" aria-hidden="true"></div>
+<header id="bar">
+  <a class="brand" href="#/"><span class="full">강의노트 아틀라스</span><span class="short">← 과목 선택</span></a>
+  <div class="tools">
+    <button id="toc-open" type="button" hidden>덱 목록</button>
+    <button id="motion" type="button" aria-pressed="false">움직임 멈추기</button>
+    <span id="steps" hidden><button id="prev" type="button" aria-label="이전 덱">↑</button><button id="next" type="button" aria-label="다음 덱">↓</button></span>
+  </div>
+</header>
+<nav id="rail" aria-label="덱 목록" hidden></nav>
+<main id="main" tabindex="-1"><p class="loading" role="status">과목을 불러오는 중입니다.</p></main>
+<dialog id="toc" aria-label="덱 목록"></dialog>
+<noscript><p class="loading">이 사이트는 자바스크립트를 켜야 볼 수 있습니다.</p></noscript>
+<script type="module" src="app.js"></script>
+</body>
+</html>
