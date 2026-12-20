@@ -1,9 +1,11 @@
 import { MAP } from './props.js';
+import { SAY, TAG } from './notes.js';
 import { PDF_BASE, PRIVATE } from './config.js';
 
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const ACC = { circuit: '#f7dc4a', semi: '#5bbcf0', control: '#f08a24', ai: '#e08fc0', math: '#4d9bff', code: '#2fc7a4', psy: '#b7a6f5' };
+const INK = { circuit: '#f08a24', semi: '#f08a24', math: '#f08a24' }; // 과목색이 모형의 노랑·파랑과 겹치는 분야는 모형 강조색을 주황으로
 const HERO = { 'electronic-circuits': 'opamp', 'signals-systems': 'harm', electromagnetics: 'emwave', microwave: 'dish', 'power-electronics': 'transformer', 'semiconductor-devices': 'finfet', 'semiconductor-processes': 'litho', 'ai-semiconductor': 'hbm', 'feedback-control': 'loop', 'optimal-control': 'rocket', robotics: 'gimbal', 'robotics-manipulators': 'arm', 'robot-autonomy': 'rover', 'autonomous-driving': 'car', 'deep-rl': 'maze', diffusion: 'noiseimg', 'ai-agents': 'robot', attention: 'attention', 'edge-ai': 'watch', 'ai-communication': 'satellite', 'llm-startup': 'chat', calculus: 'saddle', 'engineering-math': 'ripple', 'ml-math': 'gmm', 'coding-test': 'terminal', 'python-computation': 'snake', 'sensors-bigdata': 'gauge', psychology: 'brain', persuasion: 'mega', 'social-psychology': 'table' };
 const pad = (n) => String(n).padStart(2, '0'), num = (n) => n.toLocaleString('ko-KR');
 const isEn = (s) => !/[가-힣]/.test(s), lang = (s) => (isEn(s) ? ' lang="en"' : '');
@@ -16,7 +18,7 @@ const sum = (c) => c.decks.reduce((a, d) => a + d.pages, 0);
 
 // ── 과목 선택 ───────────────────────────────
 function home() {
-  document.title = '강의노트 아틀라스'; document.body.dataset.view = 'home'; document.documentElement.style.removeProperty('--a');
+  document.title = '강의노트 아틀라스'; document.body.dataset.view = 'home'; $('#tags').innerHTML = ''; tagKey = ''; tagEls = []; document.documentElement.style.removeProperty('--a');
   rail.hidden = steps.hidden = true; $('#toc-open').hidden = true;
   const all = DATA.courses, decks = all.reduce((a, c) => a + c.decks.length, 0), pages = all.reduce((a, c) => a + sum(c), 0);
   main.innerHTML = `<div class="pick"><h1>어떤 과목을 볼까요?</h1>
@@ -27,7 +29,7 @@ function home() {
     <p id="cap" aria-live="polite"></p>`;
   const cap = $('#cap'), show = (i) => { if (world) world.setFocus(i); $$('.course').forEach((a) => a.classList.toggle('on', +a.dataset.i === i)); const c = all[i]; cap.innerHTML = c ? `<b style="color:${ACC[c.area]}">${esc(c.ko)}</b><span lang="en">${esc(c.en)}</span><span>${esc(c.blurb)}</span>` : ''; };
   view = { kind: 'home', show };
-  if (world) { world.build(all.map((c) => ({ prop: HERO[c.id], accent: ACC[c.area] })), 'grid'); frame(); world.yawGoal = 0; world.aim(true); }
+  if (world) { world.build(all.map((c) => ({ prop: HERO[c.id], accent: ACC[c.area], ink: INK[c.area] })), 'grid'); frame(); world.yawGoal = 0; world.aim(true); }
   const list = $('#list');
   if (wide.matches) { list.addEventListener('pointerover', (e) => { const a = e.target.closest('.course'); if (a) show(+a.dataset.i); }); list.addEventListener('pointerleave', () => show(-1)); }
   list.addEventListener('focusin', (e) => { const a = e.target.closest('.course'); if (a) show(+a.dataset.i); });
@@ -51,12 +53,12 @@ function course(c) {
   rail.innerHTML = items; toc.innerHTML = `<form method="dialog"><button>닫기</button></form>${items}`; rail.hidden = steps.hidden = false; $('#toc-open').hidden = false;
   const nx = DATA.courses[(DATA.courses.indexOf(c) + 1) % DATA.courses.length];
   main.innerHTML = `<section class="stop" data-n="0"><div class="hold"><article class="panel intro"><h1>${esc(c.ko)}</h1><p class="en" lang="en">${esc(c.en)}</p><p class="lead">${esc(c.blurb)}</p><p class="meta">${n}덱, ${num(sum(c))}쪽</p><p><a class="go" href="#/${c.id}/1">${n > 1 ? '첫 덱부터 보기' : '덱 보기'} ↓</a></p>${PRIVATE ? '<p class="note">PDF는 비공개 저장소에 있어 GitHub에 로그인한 브라우저에서 받을 수 있습니다.</p>' : ''}</article></div></section>` +
-    c.decks.map((d) => `<section class="stop" data-n="${d.n}" aria-label="${d.n}덱"><div class="hold"><article class="panel"><p class="no"><b>${pad(d.n)}</b> / ${pad(n)}</p><h2${lang(d.title)}>${esc(d.title)}</h2><p class="topics"${lang(d.topics.join(''))}>${d.topics.map((t) => `<span>${esc(t)}</span>`).join('')}</p>
+    c.decks.map((d) => `<section class="stop" data-n="${d.n}" aria-label="${d.n}덱"><div class="hold"><article class="panel"><p class="no"><b>${pad(d.n)}</b> / ${pad(n)}</p><h2${lang(d.title)}>${esc(d.title)}</h2><p class="say">${esc(SAY[c.id][d.n - 1])}</p><p class="topics"${lang(d.topics.join(''))}>${d.topics.map((t) => `<span>${esc(t)}</span>`).join('')}</p>
       <p class="act"><a class="dl" href="${pdf(c, d)}" download aria-label="${esc(d.title)} PDF 받기, ${d.pages}쪽, ${d.mb}메가바이트">PDF 받기</a><span>${d.pages}쪽, ${d.mb} MB</span></p>
       <details><summary>목차와 배우는 내용</summary><table><caption class="vh">절 목차</caption><tbody>${d.sections.map((s) => `<tr><th scope="row">${esc(s[0])}</th><td${lang(s[1])}>${esc(s[1])}</td><td>${s[2]}쪽</td></tr>`).join('')}</tbody></table><h3>배우는 내용</h3><ul class="goals"${lang(d.goals.join(''))}>${d.goals.map((g) => `<li>${esc(g)}</li>`).join('')}</ul></details>
       ${d.n === n ? `<p class="end"><a href="#/">다른 과목 고르기</a><a href="#/${nx.id}">다음 과목: ${esc(nx.ko)}</a></p>` : ''}</article></div></section>`).join('');
   view = { kind: 'course', c }; active = -1;
-  if (world) { world.build(c.decks.map((d, i) => ({ prop: MAP[c.id][i], num: d.n, accent: ACC[c.area] })), 'path'); frame(); world.yawGoal = 0; world.setStage(0, true); }
+  if (world) { world.build(c.decks.map((d, i) => ({ prop: MAP[c.id][i], num: d.n, accent: ACC[c.area], ink: INK[c.area] })), 'path'); frame(); world.yawGoal = 0; world.setStage(0, true); }
   measure();
 }
 function measure() { tops = $$('.stop').map((s) => [s.offsetTop, s.offsetHeight]); }
@@ -69,7 +71,26 @@ function onScroll() {
   if (i !== active) { active = i; [rail, toc].forEach((r) => $$('[data-n]', r).forEach((a) => { const on = +a.dataset.n === i; on ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current'); if (on && r === rail) a.scrollIntoView({ block: 'nearest' }); }));
     $('#prev').disabled = i === 0; $('#next').disabled = i === tops.length - 1; const h = `#/${view.c.id}${i ? '/' + i : ''}`; if (location.hash !== h) { history.replaceState(null, '', h); route = h; } }
 }
-function frame() { if (!world) return; const w = wide.matches; world.setFrame(document.body.dataset.view === 'home' ? (w ? { fx: 0.735, fy: 0.5, fw: 0.5, fh: 0.86 } : { fx: 0.5, fy: 0.2, fw: 0.9, fh: 0.3 }) : w ? { fx: 0.43, fy: 0.52, fw: 0.4, fh: 0.82 } : { fx: 0.5, fy: 0.29, fw: 0.86, fh: 0.4 }); }
+// 모형 부품의 이름표: 3D 점을 따라다니며 서로 겹치지 않게 위로 비켜 선다
+const tags = $('#tags'); let tagKey = '', tagEls = [];
+function drawTags() {
+  const i = view?.kind === 'course' ? active - 1 : -1, key = i < 0 ? '' : `${view.c.id}/${i}`;
+  if (key !== tagKey) { tagKey = key; const L = key ? TAG[MAP[view.c.id][i]] || [] : []; tags.innerHTML = L.map(([t]) => `<span><b>${esc(t)}</b><i></i></span>`).join(''); tagEls = [...tags.children].map((el, k) => ({ el, p: L[k].slice(1), w: el.firstChild.offsetWidth, h: el.firstChild.offsetHeight })); }
+  if (!tagEls.length) return; let lv = 0; for (const t of tagEls) { const s = world.spot(i, t.p); [t.x, t.y] = s; lv = s[2]; }
+  tags.style.opacity = Math.max(0, (lv - 0.86) / 0.14); if (lv < 0.86) return;
+  const w = wide.matches, lo = w ? scene.l : 8, hi = w ? scene.r : innerWidth - 8, done = [];
+  for (const t of [...tagEls].sort((a, b) => b.y - a.y)) { const x = Math.min(hi - t.w, Math.max(lo, t.x - t.w / 2)); let y = t.y - 18 - t.h; for (let g = 0; g < 12; g++) { const c = done.find((d) => x < d.x + d.w + 6 && d.x < x + t.w + 6 && y < d.y + d.h + 4 && d.y < y + t.h + 4); if (!c) break; y = c.y - t.h - 5; } y = Math.max(w ? 76 : 64, y); done.push({ x, y, w: t.w, h: t.h }); t.el.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; const n = t.el.lastChild; n.style.left = `${Math.min(t.w - 2, Math.max(1, t.x - x)).toFixed(1)}px`; n.style.height = `${Math.max(0, t.y - y - t.h).toFixed(1)}px`; }
+}
+const scene = { l: 0, r: 0 };
+function frame() {
+  const w = wide.matches, isHome = document.body.dataset.view === 'home', W = innerWidth, H = innerHeight, css = document.documentElement.style;
+  if (!isHome && w) { // 왼쪽 목록과 오른쪽 글 사이의 빈 자리에만 장면을 놓는다
+    const l = rail.getBoundingClientRect().right + 16, r = ($('.panel')?.getBoundingClientRect().left ?? W * 0.68) - 16, fw = (r - l) / W; css.setProperty('--l', `${l}px`); css.setProperty('--r', `${r}px`); scene.l = l; scene.r = r;
+    world?.setFrame({ fx: (l + r) / 2 / W + (1.4 / 48) * fw, fy: 0.53, fw, fh: 0.8 }); return;
+  }
+  if (!world) return;
+  world.setFrame(isHome ? (w ? { fx: 0.735, fy: 0.5, fw: 0.5, fh: 0.86 } : { fx: 0.5, fy: 0.2, fw: 0.9, fh: 0.3 }) : { fx: 0.53, fy: 0.29, fw: 0.94, fh: 0.36 });
+}
 
 // ── 주소 ───────────────────────────────────
 function go() {
@@ -84,7 +105,7 @@ function go() {
 async function start() {
   history.scrollRestoration = 'manual';
   try { const r = await fetch('data/courses.json'); if (!r.ok) throw new Error(r.status); DATA = await r.json(); } catch { main.innerHTML = '<p class="loading" role="alert">과목 목록을 불러오지 못했습니다. 새로고침해 주세요.</p>'; return; }
-  try { const { World } = await import('./world.js'); world = new World($('#scene')); } catch (e) { console.warn('3D 장면 없이 엽니다:', e.message); document.body.classList.add('flat'); $('#motion').hidden = true; }
+  try { const { World } = await import('./world.js'); world = new World($('#scene')); world.onDraw = drawTags; } catch (e) { console.warn('3D 장면 없이 엽니다:', e.message); document.body.classList.add('flat'); $('#motion').hidden = true; }
   addEventListener('hashchange', () => { if (location.hash !== route) go(); }); go();
   let raf = 0; addEventListener('scroll', () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; onScroll(); }); }, { passive: true });
   addEventListener('resize', () => { const keep = active; frame(); if (view.kind === 'course') { measure(); goTo(keep, 'instant'); } onScroll(); });

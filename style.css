@@ -9,7 +9,8 @@ button, input { font: inherit; color: inherit; }
 .skip { position: fixed; left: 1rem; top: -4rem; z-index: 20; background: var(--fg); color: var(--bg); padding: .5rem 1rem; } .skip:focus { top: 1rem; }
 #scene { position: fixed; inset: 0; width: 100%; height: 100%; display: block; z-index: -2; transition: opacity .24s; }
 #veil { position: fixed; inset: 0; z-index: -1; pointer-events: none; }
-main { transition: opacity .24s; } .swap #scene, .swap main { opacity: 0; } .flat #scene { display: none; }
+#tags { position: fixed; inset: 0; z-index: 0; pointer-events: none; opacity: 0; } #tags span { position: absolute; left: 0; top: 0; will-change: transform; } #tags b { display: block; white-space: nowrap; font-size: .8125rem; font-weight: 600; line-height: 1.5; padding: .0625rem .5rem; background: rgb(11 12 14 / .86); border: 1px solid #555c66; border-radius: 4px; } #tags i { position: absolute; top: 100%; width: 1px; background: var(--fg); } #tags i::after { content: ''; position: absolute; bottom: -2px; left: -2px; width: 5px; height: 5px; border-radius: 50%; background: var(--fg); }
+main { transition: opacity .24s; } .swap #scene, .swap #tags, .swap main { opacity: 0 !important; } .flat #scene { display: none; }
 .loading { padding: 8rem var(--pad); color: var(--sub); }
 
 #bar { position: fixed; inset: 0 0 auto; z-index: 5; display: flex; justify-content: space-between; align-items: center; padding: 1rem var(--pad); pointer-events: none; }
@@ -37,7 +38,7 @@ main { transition: opacity .24s; } .swap #scene, .swap main { opacity: 0; } .fla
 .hit { display: grid; gap: .0625rem; padding: .625rem 0; border-bottom: 1px solid var(--line); text-decoration: none; } .hit small { color: var(--a); } .hit span { font-weight: 600; } .hit em { font-style: normal; font-size: .875rem; color: var(--sub); } .hit:hover { border-color: var(--a); }
 
 /* 과목 하나 */
-[data-view=course] #veil { background: linear-gradient(90deg, rgb(11 12 14 / .94) 13%, rgb(11 12 14 / 0) 27%, rgb(11 12 14 / 0) 56%, rgb(11 12 14 / .93) 76%); }
+[data-view=course] #veil { background: linear-gradient(180deg, var(--bg) 3.5rem, rgb(11 12 14 / 0) 7.5rem), linear-gradient(90deg, var(--bg) calc(var(--l, 20rem) - 1.5rem), rgb(11 12 14 / 0) calc(var(--l, 20rem) + 4rem), rgb(11 12 14 / 0) calc(var(--r, 68vw) - 4rem), var(--bg) var(--r, 68vw)); }
 #rail { position: fixed; z-index: 4; left: var(--pad); top: 4.75rem; bottom: 1.5rem; width: 16.5rem; overflow: auto; scrollbar-width: none; padding: 4px; }
 .back { display: inline-flex; min-height: 2rem; align-items: center; color: var(--sub); text-decoration: none; font-size: .875rem; } .back:hover { color: var(--fg); }
 .name { font-weight: 700; font-size: 1.125rem; margin: .25rem 0 .75rem; } .name a { text-decoration: none; }
@@ -49,7 +50,7 @@ main { transition: opacity .24s; } .swap #scene, .swap main { opacity: 0; } .fla
 .panel h1 { font-size: clamp(2.2rem, 4vw, 3.5rem); line-height: 1.12; letter-spacing: -.035em; font-weight: 750; } .panel h2 { font-size: clamp(1.5rem, 2.3vw, 2.15rem); line-height: 1.22; letter-spacing: -.025em; font-weight: 700; text-wrap: balance; word-break: normal; }
 .en { color: var(--a); margin-top: .5rem; } .meta { margin: 1rem 0; font-weight: 600; } .note { margin-top: 1rem; font-size: .875rem; color: var(--sub); }
 .no { color: var(--dim); font-variant-numeric: tabular-nums; margin-bottom: .375rem; } .no b { color: var(--a); font-size: 1.125rem; }
-.topics { color: var(--sub); margin-top: .75rem; font-size: .9375rem; } .topics span:not(:last-child)::after { content: ', '; }
+.say { margin-top: .75rem; line-height: 1.6; } .topics { color: var(--sub); margin-top: .75rem; font-size: .9375rem; } .topics span:not(:last-child)::after { content: ', '; }
 .act { display: flex; align-items: center; gap: 1rem; margin: 1.25rem 0 .5rem; } .act span { color: var(--sub); font-size: .9375rem; font-variant-numeric: tabular-nums; }
 .dl, .go { display: inline-flex; align-items: center; min-height: 3rem; padding: 0 1.375rem; background: var(--a); color: #0b0c0e; font-weight: 700; text-decoration: none; border-radius: 4px; transition: filter .15s; } .dl:hover, .go:hover { filter: brightness(1.12); } .dl:focus-visible, .go:focus-visible { outline-color: var(--fg); }
 details { border-top: 1px solid var(--line); margin-top: 1rem; } summary { cursor: pointer; min-height: 2.75rem; display: flex; align-items: center; justify-content: space-between; color: var(--sub); font-size: .9375rem; list-style: none; } summary::-webkit-details-marker { display: none; } summary::after { content: '+'; font-size: 1.25rem; } [open] > summary::after { content: '−'; } summary:hover { color: var(--fg); }
@@ -67,7 +68,7 @@ dialog { background: #121417; color: var(--fg); border: 1px solid var(--line); b
   [data-view=home] #scene { z-index: 2; pointer-events: none; clip-path: inset(0 0 58svh 0); }
   [data-view=home] #veil { z-index: 3; background: linear-gradient(180deg, rgb(11 12 14 / .7), rgb(11 12 14 / 0) 14%, rgb(11 12 14 / 0) 34%, var(--bg) 42%, rgb(11 12 14 / 0) 42.1%); }
   [data-view=course] .brand .full { display: none; } [data-view=course] .brand .short { display: inline; }
-  [data-view=course] #veil { background: linear-gradient(180deg, rgb(11 12 14 / .75), rgb(11 12 14 / 0) 14%, rgb(11 12 14 / 0) 44%, var(--bg) 60%); }
-  .hold { padding: 0 var(--pad) max(1.25rem, env(safe-area-inset-bottom)); } .panel { width: 100%; max-height: 48svh; } .panel:has([open]) { max-height: 80svh; background: rgb(11 12 14 / .94); } .topics { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  [data-view=course] #veil { background: linear-gradient(180deg, var(--bg) 3.5rem, rgb(11 12 14 / 0) 6rem, rgb(11 12 14 / 0) 42svh, var(--bg) 50svh); }
+  .hold { padding: 0 var(--pad) max(1.25rem, env(safe-area-inset-bottom)); } .panel { width: 100%; max-height: 48svh; } .panel:has([open]) { max-height: 80svh; background: var(--bg); } body:has(.live [open]) #tags { display: none; } .topics { display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
