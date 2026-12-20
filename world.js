@@ -1,7 +1,7 @@
 // 3D 장면: 섬(과목 또는 덱)을 놓고 카메라를 옮긴다.
 import * as THREE from './vendor/three.module.min.js';
-import { P, turnOf } from './props.js';
-import { Solid } from './solid.js';
+import { P, turnOf } from './props.js?v=2';
+import { Solid } from './solid.js?v=2';
 
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const smooth = (t) => t * t * (3 - 2 * t);
@@ -77,7 +77,7 @@ export class World {
     if (this.mode === 'grid') {
       const s = this.stations[this.focus];
       if (s) Object.assign(G, { x: s.pos[0], y: 6, z: s.pos[2], v: this.enter ? this.fit(34, 30) : this.fit(72, 60) });
-      else Object.assign(G, { x: 0, y: 2, z: 0, v: this.fit(238, 168) });
+      else Object.assign(G, { x: 0, y: 2, z: 0, v: this.fit(256, 172) });
     } else {
       const n = this.stations.length, s = clamp(this.stage, 0, n), at = (k) => { const a = this.stations[clamp(Math.floor(k), 0, n - 1)].pos, b = this.stations[clamp(Math.ceil(k), 0, n - 1)].pos, t = k - Math.floor(k); return [a[0] + (b[0] - a[0]) * t, a[2] + (b[2] - a[2]) * t]; };
       const near = this.fit(42, 37), over = this.fit(n > 1 ? 112 : 50, n > 1 ? 104 : 46), k = smooth(clamp(s)), o = at(Math.min(1.5, n - 1)), d = at(Math.max(0, s - 1)), hop = n > 1 && s > 1 ? Math.sin(Math.PI * (s - Math.floor(s))) * 0.28 : 0;
