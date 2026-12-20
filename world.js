@@ -1,9 +1,9 @@
 // 3D 장면: 섬(과목 또는 덱)을 놓고 카메라를 옮긴다.
 import * as THREE from './vendor/three.module.min.js';
-import { P, turnOf } from './props.js?v=4';
-import { Solid } from './solid.js?v=4';
-import { TAG } from './notes.js?v=4';
-import { bind } from './anchor.js?v=4';
+import { P, turnOf } from './props.js?v=5';
+import { Solid } from './solid.js?v=5';
+import { TAG } from './notes.js?v=5';
+import { bind } from './anchor.js?v=5';
 
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const smooth = (t) => t * t * (3 - 2 * t);
@@ -24,9 +24,9 @@ export class World {
     this.r.shadowMap.enabled = true; this.r.shadowMap.type = THREE.PCFSoftShadowMap; this.r.localClippingEnabled = true;
     this.scene = new THREE.Scene(); this.scene.background = new THREE.Color('#0b0c0e');
     this.cam = new THREE.PerspectiveCamera(); this.cam.matrixAutoUpdate = true;
-    this.scene.environment = studio(this.r); this.scene.environmentIntensity = 0.62;
+    this.scene.environment = studio(this.r); this.scene.environmentIntensity = 0.7;
     const key = this.key = new THREE.DirectionalLight('#fff6ea', 2.5); key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.normalBias = 0.12; key.shadow.bias = -0.0006; key.shadow.radius = 5; this.scene.add(key, key.target);
-    const rim = new THREE.DirectionalLight('#a9ccff', 0.7); rim.position.set(-1, 0.5, -0.4); this.scene.add(rim);
+    const rim = new THREE.DirectionalLight('#b9d4ff', 1.0); rim.position.set(-0.8, 0.75, -1); const fill = new THREE.DirectionalLight('#ffe9d2', 0.35); fill.position.set(-0.6, 0.3, 1); this.scene.add(rim, fill); // 뒤에서 윤곽을 살리는 빛 + 그늘을 푸는 빛
     this.floor = this.makeFloor(); this.scene.add(this.floor);
     this.stations = []; this.root = null; this.pulses = null;
     this.cur = { x: 0, y: 5, z: 0, v: 120, fx: 0.5, fy: 0.5 }; this.goal = { ...this.cur };
@@ -42,8 +42,9 @@ export class World {
     const m = new THREE.Mesh(new THREE.PlaneGeometry(1500, 1500), new THREE.MeshBasicMaterial({ map: t, toneMapped: false })); m.rotation.x = -Math.PI / 2; m.position.y = -1.3; return m;
   }
   // 재질 셋: 무광, 금속, 유리
-  mats() { const o = { vertexColors: true, side: THREE.DoubleSide }; return [new THREE.MeshStandardMaterial({ ...o, roughness: 0.52, metalness: 0 }), new THREE.MeshStandardMaterial({ ...o, roughness: 0.3, metalness: 0.78 }), new THREE.MeshStandardMaterial({ ...o, roughness: 0.08, metalness: 0, transparent: true, opacity: 0.34, depthWrite: false })]; }
-  solid(v, mats, to) { v.done().forEach((g, k) => { if (!g) return; const m = new THREE.Mesh(g, mats[k]); m.castShadow = k < 2; m.receiveShadow = k < 2; if (k === 2) m.renderOrder = 2; to.add(m); }); }
+  mats() { const o = { vertexColors: true, side: THREE.DoubleSide }; return [new THREE.MeshStandardMaterial({ ...o, roughness: 0.62, metalness: 0 }), new THREE.MeshStandardMaterial({ ...o, roughness: 0.24, metalness: 0.9, envMapIntensity: 1.25 }), new THREE.MeshStandardMaterial({ ...o, roughness: 0.04, metalness: 0, transparent: true, opacity: 0.3, depthWrite: false, envMapIntensity: 1.8 }), new THREE.MeshStandardMaterial({ ...o, roughness: 0.26, metalness: 0.04, envMapIntensity: 1.1 })]; }
+  glow(c, mats) { const k = document.createElement('canvas'); k.width = k.height = 128; const g = k.getContext('2d'), gr = g.createRadialGradient(64, 64, 18, 64, 64, 64); gr.addColorStop(0, c); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128); const t = new THREE.CanvasTexture(k); t.colorSpace = THREE.SRGBColorSpace; const m = new THREE.MeshBasicMaterial({ map: t, transparent: true, opacity: 0.4, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }); mats.push(m); const p = new THREE.Mesh(new THREE.PlaneGeometry(52, 52), m); p.rotation.x = -Math.PI / 2; p.position.y = -1.27; return p; }
+  solid(v, mats, to) { v.done().forEach((g, k) => { if (!g) return; const m = new THREE.Mesh(g, mats[k]); m.castShadow = k !== 2; m.receiveShadow = k !== 2; if (k === 2) m.renderOrder = 2; to.add(m); }); }
   addParts(v, q, to, mats, depth = 0) { for (const { o, v: pv } of v.parts) { const pg = new THREE.Group(), piv = o.pivot || (o.path ? o.path[0] : [0, 0, 0]); pg.position.set(...piv); pg.userData.o = o; let use = mats;
       if (o.fix !== undefined) { pg.rotation.y = o.fix; pg.rotation.z = o.fz || 0; } if (o.tilt) { pg.rotation.z = -0.75; }
       if (o.wave) { const pl = [new THREE.Plane(new THREE.Vector3(1, 0, 0), 0), new THREE.Plane(new THREE.Vector3(-1, 0, 0), 0)]; use = mats.map((m) => { const c = m.clone(); c.clippingPlanes = pl; return c; }); q.extra.push(...use); q.clips.push({ pl, span: o.span, cx: o.cx || 0 }); const T = 2 * Math.PI / o.wave, n = Math.max(1, Math.floor(2 * o.span / T)), one = new THREE.Group(); this.solid(pv, use, one); const two = one.clone(); two.position.x = -n * T; pg.add(one, two); o.T = T; } else this.solid(pv, mats, pg);
@@ -60,7 +61,8 @@ export class World {
       const pos = mode === 'path' ? [Math.ceil(i / 2) * STEP, 0, Math.floor(i / 2) * STEP] : [((i % COLS) - (COLS - 1) / 2) * GRID, 0, (Math.floor(i / COLS) - (Math.ceil(items.length / COLS) - 1) / 2) * GRID];
       const g = new THREE.Group(); g.position.set(...pos);
       const mats = this.mats(); Solid.fine = 1; Solid.accent = it.accent; const base = new Solid(i + 11);
-      base.b(0, -1.2, 0, 26, 1.2, 26, '#24282d'); base.b(0.35, -1.2, 13.35, 26.7, 0.7, 0.7, 'A'); base.b(13.35, -1.2, 0, 0.7, 0.7, 26, 'A');
+      const rr = (w, r) => { const p = [], h = w / 2 - r; for (const [sx, sz, a0] of [[1, 1, 0], [-1, 1, 1], [-1, -1, 2], [1, -1, 3]]) for (let k = 0; k <= 8; k++) { const a = (a0 + k / 8) * Math.PI / 2; p.push([sx * h + r * Math.cos(a), sz * h + r * Math.sin(a)]); } return p; };
+      base.ext(rr(26, 1.8), 0.56, 'F', { y: -0.28, flat: true }); base.ext(rr(26.5, 2), 0.2, 'A', { y: -0.66, flat: true }); base.ext(rr(22.5, 1.6), 0.46, '#14161a', { y: -0.98, flat: true }); g.add(this.glow(it.accent, mats)); // 얇은 판 + 둘레의 색 띠 + 안으로 들어간 받침
       if (mode === 'path') {
         g.add(this.number(it.num, mats));
         if (i < items.length - 1) { const ax = i % 2 === 0; for (let k = 15; k < STEP - 13; k += 3) ax ? base.b(k, -1.2, 0, 1.8, 0.4, 2.6, '#33383f') : base.b(0, -1.2, k, 2.6, 0.4, 1.8, '#33383f'); }
