@@ -1,5 +1,5 @@
 // 강의마다 하나뿐인 모형 3: 인공지능, 수학, 프로그래밍, 데이터, 심리학
-import { K } from './props.js?v=5';
+import { K } from './props.js?v=6';
 const { S, C, PI, abs, ex, sm, rr, area, flag, board, chip, person, robot, st, go, pill, heartP } = K;
 const check = (v, x, y, z, s, c) => st(v, [[x - s, y, z], [x - s * 0.3, y - s * 0.7, z], [x + s, y + s * 0.9, z]], s * 0.24, c);
 const star = (r, q = 0.45) => sm((i) => { const k = i % 2 ? r * q : r; return [k * S(i * PI / 5), k * C(i * PI / 5)]; }, 0, 9, 9);

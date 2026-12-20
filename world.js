@@ -1,9 +1,9 @@
 // 3D 장면: 섬(과목 또는 덱)을 놓고 카메라를 옮긴다.
 import * as THREE from './vendor/three.module.min.js';
-import { P, turnOf } from './props.js?v=5';
-import { Solid } from './solid.js?v=5';
-import { TAG } from './notes.js?v=5';
-import { bind } from './anchor.js?v=5';
+import { P, turnOf } from './props.js?v=6';
+import { Solid } from './solid.js?v=6';
+import { TAG } from './notes.js?v=6';
+import { bind } from './anchor.js?v=6';
 
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const smooth = (t) => t * t * (3 - 2 * t);

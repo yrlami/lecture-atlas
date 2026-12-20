@@ -1,7 +1,7 @@
-import { MAP } from './props.js?v=5';
-import { SAY, TAG } from './notes.js?v=5';
-import './extra.js?v=5';
-import { PDF_BASE, PRIVATE } from './config.js?v=5';
+import { MAP } from './props.js?v=6';
+import { SAY, TAG } from './notes.js?v=6';
+import './extra.js?v=6';
+import { PDF_BASE, PRIVATE } from './config.js?v=6';
 
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -107,7 +107,7 @@ function go() {
 async function start() {
   history.scrollRestoration = 'manual';
   try { const r = await fetch('data/courses.json'); if (!r.ok) throw new Error(r.status); DATA = await r.json(); } catch { main.innerHTML = '<p class="loading" role="alert">과목 목록을 불러오지 못했습니다. 새로고침해 주세요.</p>'; return; }
-  try { const { World } = await import('./world.js?v=5'); world = new World($('#scene')); world.onDraw = drawTags; } catch (e) { console.warn('3D 장면 없이 엽니다:', e.message); document.body.classList.add('flat'); $('#motion').hidden = true; }
+  try { const { World } = await import('./world.js?v=6'); world = new World($('#scene')); world.onDraw = drawTags; } catch (e) { console.warn('3D 장면 없이 엽니다:', e.message); document.body.classList.add('flat'); $('#motion').hidden = true; }
   addEventListener('hashchange', () => { if (location.hash !== route) go(); }); go();
   let raf = 0; addEventListener('scroll', () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; onScroll(); }); }, { passive: true });
   addEventListener('resize', () => { const keep = active; frame(); if (view.kind === 'course') { measure(); goTo(keep, 'instant'); } onScroll(); });

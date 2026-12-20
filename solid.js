@@ -1,6 +1,6 @@
 // props.js 의 모형을 진짜 곡면 입체(구, 원통, 관, 회전체, 압출체, 곡면)로 만든다.
 import * as THREE from './vendor/three.module.min.js';
-import { Vox, hillcol, settle } from './props.js?v=5';
+import { Vox, hillcol, settle } from './props.js?v=6';
 
 export const PAL = { w: '#eef0f2', g: '#8d949c', d: '#4a515a', k: '#24282e', W: '#f3d3b3', S: '#5bbcf0', B: '#2f7fc4', N: '#274d73', O: '#f08a24', Y: '#f7d63c', P: '#d99abf', T: '#2aa58a', M: '#d3d8de', C: '#dc8f58', U: '#e9b949', G: '#bfe3fa', Y2: '#ffe27a', F: '#23272d' };
 const KIND = { M: 1, C: 1, U: 1, G: 2, Y2: 2, F: 0, W: 0 }; // 0 무광, 1 금속, 2 유리

@@ -1,5 +1,5 @@
 // 강의마다 하나뿐인 모형 2: 제어, 로봇, 자율주행
-import { K } from './props.js?v=5';
+import { K } from './props.js?v=6';
 const { S, C, PI, abs, ex, sm, rr, area, flag, person, robot, car, st, go, pill } = K;
 const cone = (v, x, z, s = 1) => { v.b(x, 0.3, z, 2.2 * s, 0.4, 2.2 * s, 'O'); v.cyl(x, 0.6 + 1.5 * s, z, 0.85 * s, 3 * s, 'O', 'y', 0.2 * s); v.cyl(x, 0.6 + 1.4 * s, z, 0.62 * s, 0.6 * s, 'w', 'y', 0.5 * s); };
 const road = (v, d = 13) => { v.b(0, 0, 0, 24, 0.5, d, 'd'); for (let i = 0; i < 5; i++) v.b(-9.6 + i * 4.8, 0.45, 0, 2.6, 0.12, 0.45, 'w'); };
