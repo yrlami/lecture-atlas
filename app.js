@@ -1,7 +1,7 @@
-import { MAP } from './props.js?v=3';
-import { SAY, TAG } from './notes.js?v=3';
-import './extra.js?v=3';
-import { PDF_BASE, PRIVATE } from './config.js?v=3';
+import { MAP } from './props.js?v=4';
+import { SAY, TAG } from './notes.js?v=4';
+import './extra.js?v=4';
+import { PDF_BASE, PRIVATE } from './config.js?v=4';
 
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -23,9 +23,10 @@ function home() {
   rail.hidden = steps.hidden = true; $('#toc-open').hidden = true;
   const all = DATA.courses, decks = all.reduce((a, c) => a + c.decks.length, 0), pages = all.reduce((a, c) => a + sum(c), 0);
   main.innerHTML = `<div class="pick"><h1>어떤 과목을 볼까요?</h1>
-    <p class="lead">${all.length}과목, ${num(decks)}덱, ${num(pages)}쪽. 과목을 누르면 덱이 하나씩 펼쳐집니다.</p>
-    <div class="find"><label for="q">덱 찾기</label><input id="q" type="search" placeholder="예: 칼만, MOSFET, attention" autocomplete="off" spellcheck="false"></div>
-    <div id="list">${DATA.areas.map((a) => `<section class="area" style="--a:${ACC[a.id]}"><h2>${a.name}</h2><ul>${all.filter((c) => c.area === a.id).map((c) => `<li><a class="course" href="#/${c.id}" data-i="${all.indexOf(c)}"><span>${c.ko}</span><small>${c.decks.length}덱</small></a></li>`).join('')}</ul></section>`).join('')}</div>
+    <p class="lead">과목을 누르면 덱이 하나씩 펼쳐집니다.</p>
+    <dl class="stats"><div><dt>과목</dt><dd>${all.length}</dd></div><div><dt>덱</dt><dd>${num(decks)}</dd></div><div><dt>쪽</dt><dd>${num(pages)}</dd></div></dl>
+    <div class="find"><label for="q"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M13 13l4.5 4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span class="vh">덱 찾기</span></label><input id="q" type="search" placeholder="덱 찾기: 칼만, MOSFET, attention" autocomplete="off" spellcheck="false"><kbd aria-hidden="true">/</kbd></div>
+    <div id="list">${DATA.areas.map((a) => `<section class="area" style="--a:${ACC[a.id]}"><h2>${a.name}<small>${all.filter((c) => c.area === a.id).length}과목</small></h2><ul>${all.filter((c) => c.area === a.id).map((c) => `<li><a class="course" href="#/${c.id}" data-i="${all.indexOf(c)}"><span>${c.ko}</span><small>${c.decks.length}덱</small></a></li>`).join('')}</ul></section>`).join('')}</div>
     <div id="hits" hidden></div></div>
     <p id="cap" aria-live="polite"></p>`;
   const cap = $('#cap'), show = (i) => { if (world) world.setFocus(i); $$('.course').forEach((a) => a.classList.toggle('on', +a.dataset.i === i)); const c = all[i]; cap.innerHTML = c ? `<b style="color:${ACC[c.area]}">${esc(c.ko)}</b><span lang="en">${esc(c.en)}</span><span>${esc(c.blurb)}</span>` : ''; };
@@ -55,7 +56,7 @@ function course(c) {
   const nx = DATA.courses[(DATA.courses.indexOf(c) + 1) % DATA.courses.length];
   main.innerHTML = `<section class="stop" data-n="0"><div class="hold"><article class="panel intro"><h1>${esc(c.ko)}</h1><p class="en" lang="en">${esc(c.en)}</p><p class="lead">${esc(c.blurb)}</p><p class="meta">${n}덱, ${num(sum(c))}쪽</p><p><a class="go" href="#/${c.id}/1">${n > 1 ? '첫 덱부터 보기' : '덱 보기'} ↓</a></p>${PRIVATE ? '<p class="note">PDF는 비공개 저장소에 있어 GitHub에 로그인한 브라우저에서 받을 수 있습니다.</p>' : ''}</article></div></section>` +
     c.decks.map((d) => `<section class="stop" data-n="${d.n}" aria-label="${d.n}덱"><div class="hold"><article class="panel"><p class="no"><b>${pad(d.n)}</b> / ${pad(n)}</p><h2${lang(d.title)}>${esc(d.title)}</h2><p class="say">${esc(SAY[c.id][d.n - 1])}</p><p class="topics"${lang(d.topics.join(''))}>${d.topics.map((t) => `<span>${esc(t)}</span>`).join('')}</p>
-      <p class="act"><a class="dl" href="${pdf(c, d)}" download aria-label="${esc(d.title)} PDF 받기, ${d.pages}쪽, ${d.mb}메가바이트">PDF 받기</a><span>${d.pages}쪽, ${d.mb} MB</span></p>
+      <p class="act"><a class="dl" href="${pdf(c, d)}" download aria-label="${esc(d.title)} PDF 받기, ${d.pages}쪽, ${d.mb}메가바이트"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M10 3v10m0 0l-4-4m4 4l4-4M4 16.5h12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>PDF 받기</a><span>${d.pages}쪽 · ${d.mb} MB</span></p>
       <details><summary>목차와 배우는 내용</summary><table><caption class="vh">절 목차</caption><tbody>${d.sections.map((s) => `<tr><th scope="row">${esc(s[0])}</th><td${lang(s[1])}>${esc(s[1])}</td><td>${s[2]}쪽</td></tr>`).join('')}</tbody></table><h3>배우는 내용</h3><ul class="goals"${lang(d.goals.join(''))}>${d.goals.map((g) => `<li>${esc(g)}</li>`).join('')}</ul></details>
       ${d.n === n ? `<p class="end"><a href="#/">다른 과목 고르기</a><a href="#/${nx.id}">다음 과목: ${esc(nx.ko)}</a></p>` : ''}</article></div></section>`).join('');
   view = { kind: 'course', c }; active = -1;
@@ -67,7 +68,7 @@ function stageAt(y) { let i = 0; while (i < tops.length - 1 && y >= tops[i + 1][
 function goTo(n, how) { const t = tops[n]; if (t) scrollTo({ top: t[0] + (n ? 2 : 0), behavior: how || (calm.matches || Math.abs(n - active) > 3 ? 'instant' : 'smooth') }); }
 function onScroll() {
   if (view?.kind !== 'course') { if (view && !wide.matches && world && $('#list') && !$('#list').hidden) { const line = innerHeight * 0.62; let best = -1, bd = 1e9; $$('.course').forEach((a) => { const r = a.getBoundingClientRect(), d = Math.abs(r.top + r.height / 2 - line); if (d < bd) { bd = d; best = +a.dataset.i; } }); if (best >= 0) view.show(best); } return; }
-  const s = stageAt(scrollY), i = Math.round(s); if (world) world.setStage(s);
+  const s = stageAt(scrollY), i = Math.round(s); if (world) world.setStage(s); $('#prog').style.transform = `scaleX(${(s / Math.max(1, tops.length - 1)).toFixed(4)})`;
   $$('.stop').forEach((el, k) => { const o = Math.max(0, 1 - Math.abs(k - s) * 2.4); el.firstElementChild.style.opacity = o; el.classList.toggle('live', o > 0.4); });
   if (i !== active) { active = i; [rail, toc].forEach((r) => $$('[data-n]', r).forEach((a) => { const on = +a.dataset.n === i; on ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current'); if (on && r === rail) a.scrollIntoView({ block: 'nearest' }); }));
     $('#prev').disabled = i === 0; $('#next').disabled = i === tops.length - 1; const h = `#/${view.c.id}${i ? '/' + i : ''}`; if (location.hash !== h) { history.replaceState(null, '', h); route = h; } }
@@ -106,13 +107,14 @@ function go() {
 async function start() {
   history.scrollRestoration = 'manual';
   try { const r = await fetch('data/courses.json'); if (!r.ok) throw new Error(r.status); DATA = await r.json(); } catch { main.innerHTML = '<p class="loading" role="alert">과목 목록을 불러오지 못했습니다. 새로고침해 주세요.</p>'; return; }
-  try { const { World } = await import('./world.js?v=3'); world = new World($('#scene')); world.onDraw = drawTags; } catch (e) { console.warn('3D 장면 없이 엽니다:', e.message); document.body.classList.add('flat'); $('#motion').hidden = true; }
+  try { const { World } = await import('./world.js?v=4'); world = new World($('#scene')); world.onDraw = drawTags; } catch (e) { console.warn('3D 장면 없이 엽니다:', e.message); document.body.classList.add('flat'); $('#motion').hidden = true; }
   addEventListener('hashchange', () => { if (location.hash !== route) go(); }); go();
   let raf = 0; addEventListener('scroll', () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; onScroll(); }); }, { passive: true });
   addEventListener('resize', () => { const keep = active; frame(); if (view.kind === 'course') { measure(); goTo(keep, 'instant'); } onScroll(); });
   document.addEventListener('click', (e) => { const a = e.target.closest('a[href^="#/"]'); if (a && a.getAttribute('href') === location.hash && view.kind === 'course') { e.preventDefault(); toc.open && toc.close(); goTo(+location.hash.split('/')[2] || 0); } });
   $('#prev').onclick = () => goTo(active - 1); $('#next').onclick = () => goTo(active + 1);
   $('#toc-open').onclick = () => toc.showModal(); toc.addEventListener('click', (e) => { if (e.target === toc) toc.close(); });
+  addEventListener('keydown', (e) => { if (e.key === '/' && view?.kind === 'home' && !e.target.closest('input')) { e.preventDefault(); $('#q').focus(); } });
   $('.skip').onclick = (e) => { e.preventDefault(); main.focus(); };
   const mo = $('#motion'); if (calm.matches) mo.hidden = true; mo.onclick = () => { world.motion = !world.motion; mo.setAttribute('aria-pressed', !world.motion); mo.textContent = world.motion ? '움직임 멈추기' : '움직임 켜기'; world.dirty = true; };
   // 마우스로 장면 돌리기 + 섬 눌러 들어가기
