@@ -1,6 +1,6 @@
 // props.js 의 모형을 진짜 곡면 입체(구, 원통, 관, 회전체, 압출체, 곡면)로 만든다.
 import * as THREE from './vendor/three.module.min.js';
-import { Vox, hillcol, settle } from './props.js?v=2';
+import { Vox, hillcol, settle } from './props.js?v=3';
 
 export const PAL = { w: '#eef0f2', g: '#8d949c', d: '#4a515a', k: '#24282e', W: '#f3d3b3', S: '#5bbcf0', B: '#2f7fc4', N: '#274d73', O: '#f08a24', Y: '#f7d63c', P: '#d99abf', T: '#2aa58a', M: '#d3d8de', C: '#dc8f58', U: '#e9b949', G: '#bfe3fa', Y2: '#ffe27a' };
 const KIND = { M: 1, C: 1, U: 1, G: 2, Y2: 2 }; // 0 무광, 1 금속, 2 유리
@@ -58,11 +58,16 @@ export class Solid extends Vox {
     for (let i = 0; i < n; i++) { const j = (i + 1) % n, pv = E[(i + n - 1) % n], nx = E[j], na = dot(pv, E[i]) > 0.75 ? unit([pv[0] + E[i][0], pv[1] + E[i][1], 0]) : E[i], nb = dot(nx, E[i]) > 0.75 ? unit([nx[0] + E[i][0], nx[1] + E[i][1], 0]) : E[i]; this.sheet(key, 3, 1, (a, e) => { const q = e ? [j, nb] : [i, na], o = a === 0 || a === 3; return [to((o ? inn : poly)[q[0]], a === 0 ? -d / 2 : a === 1 ? -d / 2 + b : a === 2 ? d / 2 - b : d / 2), o ? up.map((k) => k * (a ? 1 : -1)) : nt(q[1])]; }); }
     return this;
   }
+  skin(F, rows, cols, key, shade) { // 자유 곡면: F(u, v) → 점 (u, v 는 0~1). 법선은 이웃 점으로 구하고 바깥(가운데 점의 반대)을 앞면으로 본다
+    if (this.fine < 1) { rows = Math.round(rows * 0.55); cols = Math.round(cols * 0.55); } const e = 1e-3, mid = [0, 0, 0]; for (let i = 0; i < 40; i++) F(((i * 7) % 40 + 0.5) / 40, (i + 0.5) / 40).forEach((q, k) => { mid[k] += q / 40; });
+    return this.sheet(key, rows, cols, (i, j) => { const u = Math.min(1 - 2 * e, Math.max(2 * e, i / rows)), v = j / cols, p = F(i / rows, v), q = F(u, v), a = sub(F(u + e, v), F(u - e, v)), b = sub(F(u, v + e), F(u, v - e)); let n = unit(cross(a, b)); if (dot(n, sub(q, mid)) < 0 && !shade?.keep) n = n.map((x) => -x); const s = shade && shade(i / rows, v); return [p, n, s && (s.isColor ? s : this.mix(key, s[0], s[1]))]; });
+  }
+  mix(a, b, t) { return this.col(a).clone().lerp(this.col(b), Math.min(1, Math.max(0, t))); }
   surf(f, r, col, step = 1) { // 매끈한 곡면 + 격자선 + 옆면
-    const n = Math.round(r * 2 * (this.fine < 1 ? 1.2 : 2.4)), R = r + 0.5, g = (q) => -R + 2 * R * q / n, H = (x, z) => Math.max(0.4, f(x, z)), hue = (h, x, z) => (col === hillcol || step > 1 ? ramp(h) : this.col(typeof col === 'function' ? col(h, x, z) : col)), e = 0.05;
+    const n = Math.round(r * 2 * (this.fine < 1 ? 2 : 4)), R = r + 0.5, g = (q) => -R + 2 * R * q / n, H = (x, z) => Math.max(0.4, f(x, z)), Z = Array.from({ length: n + 1 }, (_, i) => Array.from({ length: n + 1 }, (_, j) => H(g(i), g(j)))), on = (x, z) => { const a = (x + R) / (2 * R) * n, b = (z + R) / (2 * R) * n, i = Math.min(n - 1, Math.floor(a)), j = Math.min(n - 1, Math.floor(b)), u = a - i, w = b - j, A = Z[i][j], E = Z[i + 1][j + 1]; return w >= u ? A + w * (Z[i][j + 1] - A) + u * (E - Z[i][j + 1]) : A + u * (Z[i + 1][j] - A) + w * (E - Z[i + 1][j]); }, hue = (h, x, z) => (col === hillcol || step > 1 ? ramp(h) : this.col(typeof col === 'function' ? col(h, x, z) : col)), e = 0.05;
     this.sheet('w', n, n, (i, j) => { const x = g(i), z = g(j), h = H(x, z); return [[x, h, z], unit([-(H(x + e, z) - H(x - e, z)) / (2 * e), 1, -(H(x, z + e) - H(x, z - e)) / (2 * e)]), hue(h, x, z)]; });
-    for (const [a, b] of [[0, 1], [0, -1], [1, 1], [1, -1]]) this.sheet('w', 1, n, (i, j) => { const q = g(j), x = a ? q : b * R, z = a ? b * R : q, h = H(x, z); return [[x, i * h, z], a ? [0, 0, b] : [b, 0, 0], hue(i ? h : 0.6, x, z).clone().multiplyScalar(0.8)]; });
-    const G = step > 1 ? step : 3; for (let q = -r; q <= r + 0.01; q += G) for (const a of [0, 1]) this.tube([...Array(n + 1)].map((_, i) => { const t = g(i), x = a ? t : q, z = a ? q : t; return [x, H(x, z) + 0.02, z]; }), step > 1 ? 0.14 : 0.055, step > 1 ? 'w' : '#13202c', false);
+    for (const [a, b] of [[0, 1], [0, -1], [1, 1], [1, -1]]) this.sheet('w', 10, n, (i, j) => { const q = g(j), x = a ? q : b * R, z = a ? b * R : q, h = H(x, z); return [[x, i / 10 * h, z], a ? [0, 0, b] : [b, 0, 0], hue(Math.max(0.6, i / 10 * h), x, z).clone().multiplyScalar(0.8)]; });
+    const G = step > 1 ? step : 3; for (let q = -r; q <= r + 0.01; q += G) for (const a of [0, 1]) this.tube([...Array(n + 1)].map((_, i) => { const t = g(i), x = a ? t : q, z = a ? q : t; return [x, on(x, z) + 0.03, z]; }), step > 1 ? 0.14 : 0.055, step > 1 ? 'w' : '#13202c', false);
     if (step > 1) for (let a = -r; a <= r; a += step) for (let b = -r; b <= r; b += step) this.sph(a, H(a, b), b, 0.42, 'Y'); return this;
   }
   // 예전 복셀 메서드도 곡면으로

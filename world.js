@@ -1,7 +1,9 @@
 // 3D 장면: 섬(과목 또는 덱)을 놓고 카메라를 옮긴다.
 import * as THREE from './vendor/three.module.min.js';
-import { P, turnOf } from './props.js?v=2';
-import { Solid } from './solid.js?v=2';
+import { P, turnOf } from './props.js?v=3';
+import { Solid } from './solid.js?v=3';
+import { TAG } from './notes.js?v=3';
+import { bind } from './anchor.js?v=3';
 
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const smooth = (t) => t * t * (3 - 2 * t);
@@ -42,13 +44,13 @@ export class World {
   // 재질 셋: 무광, 금속, 유리
   mats() { const o = { vertexColors: true, side: THREE.DoubleSide }; return [new THREE.MeshStandardMaterial({ ...o, roughness: 0.52, metalness: 0 }), new THREE.MeshStandardMaterial({ ...o, roughness: 0.3, metalness: 0.78 }), new THREE.MeshStandardMaterial({ ...o, roughness: 0.08, metalness: 0, transparent: true, opacity: 0.34, depthWrite: false })]; }
   solid(v, mats, to) { v.done().forEach((g, k) => { if (!g) return; const m = new THREE.Mesh(g, mats[k]); m.castShadow = k < 2; m.receiveShadow = k < 2; if (k === 2) m.renderOrder = 2; to.add(m); }); }
-  addParts(v, q, to, mats, depth = 0) { for (const { o, v: pv } of v.parts) { const pg = new THREE.Group(), piv = o.pivot || (o.path ? o.path[0] : [0, 0, 0]); pg.position.set(...piv); let use = mats;
+  addParts(v, q, to, mats, depth = 0) { for (const { o, v: pv } of v.parts) { const pg = new THREE.Group(), piv = o.pivot || (o.path ? o.path[0] : [0, 0, 0]); pg.position.set(...piv); pg.userData.o = o; let use = mats;
       if (o.fix !== undefined) { pg.rotation.y = o.fix; pg.rotation.z = o.fz || 0; } if (o.tilt) { pg.rotation.z = -0.75; }
-      if (o.wave) { const pl = [new THREE.Plane(new THREE.Vector3(1, 0, 0), 0), new THREE.Plane(new THREE.Vector3(-1, 0, 0), 0)]; use = mats.map((m) => { const c = m.clone(); c.clippingPlanes = pl; return c; }); q.extra.push(...use); q.clips.push({ pl, span: o.span }); const T = 2 * Math.PI / o.wave, n = Math.max(1, Math.floor(2 * o.span / T)), one = new THREE.Group(); this.solid(pv, use, one); const two = one.clone(); two.position.x = -n * T; pg.add(one, two); o.T = T; } else this.solid(pv, mats, pg);
+      if (o.wave) { const pl = [new THREE.Plane(new THREE.Vector3(1, 0, 0), 0), new THREE.Plane(new THREE.Vector3(-1, 0, 0), 0)]; use = mats.map((m) => { const c = m.clone(); c.clippingPlanes = pl; return c; }); q.extra.push(...use); q.clips.push({ pl, span: o.span, cx: o.cx || 0 }); const T = 2 * Math.PI / o.wave, n = Math.max(1, Math.floor(2 * o.span / T)), one = new THREE.Group(); this.solid(pv, use, one); const two = one.clone(); two.position.x = -n * T; pg.add(one, two); o.T = T; } else this.solid(pv, mats, pg);
       to.add(pg); q.parts.push({ o, pg, piv }); this.addParts(pv, q, pg, mats, depth + 1); } }
   // 바닥에 쓰는 덱 번호
   number(n, mats) { const c = document.createElement('canvas'); c.width = 256; c.height = 160; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.font = "800 150px 'Pretendard Variable', Pretendard, 'Helvetica Neue', Arial, sans-serif"; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(n).padStart(2, '0'), 128, 86); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; const m = new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, toneMapped: false }); mats.push(m); const p = new THREE.Mesh(new THREE.PlaneGeometry(11, 6.9), m); p.rotation.x = -Math.PI / 2; p.position.set(-6.4, -1.12, 18); return p; }
-  make(i) { const q = this.stations[i], it = this.items[i]; if (q.made) return; q.made = true; Solid.fine = this.mode === 'grid' ? 0.6 : 1; Solid.accent = it.ink || it.accent; q.turn = q.grow.rotation.y = turnOf(it.prop); const v = new Solid(i * 97 + 5); (P[it.prop] || P.blocks)(v); this.solid(v, q.mats, q.grow); this.addParts(v, q, q.grow, q.mats); }
+  make(i) { const q = this.stations[i], it = this.items[i]; if (q.made) return; q.made = true; Solid.fine = this.mode === 'grid' ? 0.6 : 1; Solid.accent = it.ink || it.accent; q.turn = q.grow.rotation.y = turnOf(it.prop); const v = new Solid(i * 97 + 5); (P[it.prop] || P.blocks)(v); this.solid(v, q.mats, q.grow); this.addParts(v, q, q.grow, q.mats); q.tags = this.mode === 'path' ? bind(q.grow, TAG[it.prop] || [], q.turn) : []; }
   drop() { if (!this.root) return; this.scene.remove(this.root); this.root.traverse((o) => { if (o.geometry && o.geometry !== UNIT) o.geometry.dispose(); if (o.isInstancedMesh) o.dispose(); if (o.material) { o.material.map?.dispose(); o.material.dispose(); } }); }
   // items: [{prop, num, accent}], mode: 'grid' | 'path'
   build(items, mode, COLS = 6) {
@@ -63,7 +65,7 @@ export class World {
         g.add(this.number(it.num, mats));
         if (i < items.length - 1) { const ax = i % 2 === 0; for (let k = 15; k < STEP - 13; k += 3) ax ? base.b(k, -1.2, 0, 1.8, 0.4, 2.6, '#33383f') : base.b(0, -1.2, k, 2.6, 0.4, 1.8, '#33383f'); }
       }
-      this.solid(base, mats, g); const grow = new THREE.Group(); g.add(grow); this.root.add(g); return { g, grow, parts: [], clips: [], extra: [], mats, pos, lv: -1, made: false };
+      this.solid(base, mats, g); const grow = new THREE.Group(); grow.position.y = 0.04; g.add(grow); /* 바닥판 윗면과 같은 높이면 유리 바닥이 깜빡인다 */ this.root.add(g); return { g, grow, parts: [], clips: [], extra: [], mats, pos, lv: -1, made: false };
     });
     if (mode === 'path' && items.length > 1) { this.pulses = new THREE.InstancedMesh(UNIT, new THREE.MeshBasicMaterial({ color: items[0].accent }), 10); this.pulses.frustumCulled = false; this.root.add(this.pulses); } else this.pulses = null;
     const S = this.key.shadow.camera, R = mode === 'grid' ? 125 : 42; S.left = S.bottom = -R; S.right = S.top = R; S.near = 1; S.far = 420; S.updateProjectionMatrix();
@@ -88,7 +90,8 @@ export class World {
   setStage(s, snap) { this.stageGoal = s; if (snap || Math.abs(s - this.stage) > 3.5) this.stage = snap ? s : s - Math.sign(s - this.stage) * 1.2; this.aim(snap); this.dirty = true; }
   setFocus(i, enter = false) { if (i === this.focus && !enter) return; this.focus = i; this.enter = enter; this.aim(); }
   resize() { const w = innerWidth, h = innerHeight; this.r.setSize(w, h, false); this.cam.userData.aspect = w / h; this.aim(true); this.dirty = true; }
-  spot(i, p) { const q = this.stations[i]; if (!q) return null; const a = q.turn || 0, c = Math.cos(a), s = Math.sin(a), v = new THREE.Vector3(q.pos[0] + p[0] * c + p[2] * s, p[1], q.pos[2] - p[0] * s + p[2] * c).project(this.cam); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight, q.lv]; }
+  // 이름표 k가 가리킬 화면 자리. 모형 표면에 붙여 둔 점이 있으면 그 조각을 따라간다
+  spot(i, p, k) { const q = this.stations[i]; if (!q) return null; const t = q.tags?.[k], v = t ? t.at.clone().applyMatrix4(t.obj.matrixWorld) : q.grow.localToWorld(new THREE.Vector3(...p)); v.project(this.cam); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight, q.lv]; }
   pick(px, py) { // 화면 좌표에서 격자 섬 찾기
     const v = new THREE.Vector3((px / innerWidth) * 2 - 1, 1 - (py / innerHeight) * 2, 0.5).unproject(this.cam), d = v.clone().sub(this.cam.position).normalize(); const k = (3 - v.y) / d.y, x = v.x + d.x * k, z = v.z + d.z * k;
     return this.stations.findIndex((s) => Math.abs(s.pos[0] - x) < 15 && Math.abs(s.pos[2] - z) < 15);
@@ -114,7 +117,7 @@ export class World {
       let lv = this.mode === 'grid' ? (this.focus < 0 ? 0.92 : i === this.focus ? 1 : 0.34) : Math.max(smooth(1 - clamp((Math.abs(i + 1 - s) - 0.3) / 0.62)), ov * clamp(1 - (i - 3) * 0.28));
       if (q.lv < 0 || this.mode === 'path') q.lv = lv; else q.lv += (lv - q.lv) * 0.2;
       if (Math.abs(q.lv - lv) > 0.004) this.dirty = true;
-      const b = 0.16 + 0.84 * q.lv; if (q.lv > 0.02 && !q.made) this.make(i); for (const m of q.mats) m.color.setScalar(b); for (const m of q.extra) m.color.setScalar(b); for (const { pl, span } of q.clips) { const k = this.mode === 'grid' ? 1 : Math.max(0.001, q.lv); const nx = Math.cos(q.turn), nz = -Math.sin(q.turn), o = nx * q.pos[0] + nz * q.pos[2]; pl[0].normal.set(nx, 0, nz); pl[1].normal.set(-nx, 0, -nz); pl[0].constant = span * k - o; pl[1].constant = span * k + o; } q.grow.scale.setScalar(this.mode === 'grid' ? 1 : Math.max(0.001, q.lv)); q.grow.visible = this.mode === 'grid' || q.lv > 0.02;
+      const b = 0.16 + 0.84 * q.lv; if (q.lv > 0.02 && !q.made) this.make(i); for (const m of q.mats) m.color.setScalar(b); for (const m of q.extra) m.color.setScalar(b); for (const { pl, span, cx } of q.clips) { const k = this.mode === 'grid' ? 1 : Math.max(0.001, q.lv); const nx = Math.cos(q.turn), nz = -Math.sin(q.turn), o = nx * q.pos[0] + nz * q.pos[2]; pl[0].normal.set(nx, 0, nz); pl[1].normal.set(-nx, 0, -nz); pl[0].constant = (span - cx) * k - o; pl[1].constant = (span + cx) * k + o; } q.grow.scale.setScalar(this.mode === 'grid' ? 1 : Math.max(0.001, q.lv)); q.grow.visible = this.mode === 'grid' || q.lv > 0.02;
       if (q.lv > 0.02) for (const { o, pg, piv } of q.parts) {
         const u = t * (o.speed || 1);
         if (o.wave) pg.position.x = piv[0] + (u / o.wave) % o.T; if (o.path) { const n = o.path.length - 1, f = (u % 1 + 1) % 1, j = Math.min(n - 1, Math.floor(f * n)), e = f * n - j, A = o.path[j], B = o.path[j + 1]; pg.position.set(A[0] + (B[0] - A[0]) * e, A[1] + (B[1] - A[1]) * e, A[2] + (B[2] - A[2]) * e); pg.scale.setScalar(Math.max(0.001, Math.min(1, f * 9, (1 - f) * 9))); } if (o.swingy) pg.rotation.y = Math.sin(u) * o.swingy; if (o.spin) pg.rotation[o.spin] = u; if (o.swing) pg.rotation.z = Math.sin(u) * o.swing;

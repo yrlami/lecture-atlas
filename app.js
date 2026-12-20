@@ -1,6 +1,7 @@
-import { MAP } from './props.js?v=2';
-import { SAY, TAG } from './notes.js?v=2';
-import { PDF_BASE, PRIVATE } from './config.js?v=2';
+import { MAP } from './props.js?v=3';
+import { SAY, TAG } from './notes.js?v=3';
+import './extra.js?v=3';
+import { PDF_BASE, PRIVATE } from './config.js?v=3';
 
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -76,7 +77,7 @@ const tags = $('#tags'); let tagKey = '', tagEls = [];
 function drawTags() {
   const i = view?.kind === 'course' ? active - 1 : -1, key = i < 0 ? '' : `${view.c.id}/${i}`;
   if (key !== tagKey) { tagKey = key; const L = key ? TAG[MAP[view.c.id][i]] || [] : []; tags.innerHTML = L.map(([t]) => `<span><b>${esc(t)}</b><i></i></span>`).join(''); tagEls = [...tags.children].map((el, k) => ({ el, p: L[k].slice(1), w: el.firstChild.offsetWidth, h: el.firstChild.offsetHeight })); }
-  if (!tagEls.length) return; let lv = 0; for (const t of tagEls) { const s = world.spot(i, t.p); [t.x, t.y] = s; lv = s[2]; }
+  if (!tagEls.length) return; let lv = 0; for (const [k, t] of tagEls.entries()) { const s = world.spot(i, t.p, k); [t.x, t.y] = s; lv = s[2]; }
   tags.style.opacity = Math.max(0, (lv - 0.86) / 0.14); if (lv < 0.86) return;
   const w = wide.matches, lo = w ? scene.l : 8, hi = w ? scene.r : innerWidth - 8, done = [];
   for (const t of [...tagEls].sort((a, b) => b.y - a.y)) { const x = Math.min(hi - t.w, Math.max(lo, t.x - t.w / 2)); let y = t.y - 18 - t.h; for (let g = 0; g < 12; g++) { const c = done.find((d) => x < d.x + d.w + 6 && d.x < x + t.w + 6 && y < d.y + d.h + 4 && d.y < y + t.h + 4); if (!c) break; y = c.y - t.h - 5; } y = Math.max(w ? 76 : 64, y); done.push({ x, y, w: t.w, h: t.h }); t.el.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; const n = t.el.lastChild; n.style.left = `${Math.min(t.w - 2, Math.max(1, t.x - x)).toFixed(1)}px`; n.style.height = `${Math.max(0, t.y - y - t.h).toFixed(1)}px`; }
@@ -105,7 +106,7 @@ function go() {
 async function start() {
   history.scrollRestoration = 'manual';
   try { const r = await fetch('data/courses.json'); if (!r.ok) throw new Error(r.status); DATA = await r.json(); } catch { main.innerHTML = '<p class="loading" role="alert">과목 목록을 불러오지 못했습니다. 새로고침해 주세요.</p>'; return; }
-  try { const { World } = await import('./world.js?v=2'); world = new World($('#scene')); world.onDraw = drawTags; } catch (e) { console.warn('3D 장면 없이 엽니다:', e.message); document.body.classList.add('flat'); $('#motion').hidden = true; }
+  try { const { World } = await import('./world.js?v=3'); world = new World($('#scene')); world.onDraw = drawTags; } catch (e) { console.warn('3D 장면 없이 엽니다:', e.message); document.body.classList.add('flat'); $('#motion').hidden = true; }
   addEventListener('hashchange', () => { if (location.hash !== route) go(); }); go();
   let raf = 0; addEventListener('scroll', () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; onScroll(); }); }, { passive: true });
   addEventListener('resize', () => { const keep = active; frame(); if (view.kind === 'course') { measure(); goTo(keep, 'instant'); } onScroll(); });
@@ -117,6 +118,7 @@ async function start() {
   // 마우스로 장면 돌리기 + 섬 눌러 들어가기
   let drag = null; const free = (e) => world && e.pointerType === 'mouse' && !e.target.closest('a,button,input,label,summary,details,nav,dialog,.panel,.pick,header');
   addEventListener('pointerdown', (e) => { if (free(e) && e.button === 0) { drag = [e.clientX, world.yawGoal, 0]; } });
+  addEventListener('selectstart', (e) => { if (drag) e.preventDefault(); }); // 장면을 끌 때 옆 글자가 선택되지 않게
   addEventListener('pointermove', (e) => { if (drag) { const d = e.clientX - drag[0]; drag[2] = Math.max(drag[2], Math.abs(d)); world.yawGoal = Math.max(-0.75, Math.min(0.75, drag[1] - d * 0.004)); } else if (free(e) && view.kind === 'home') { const i = world.focus >= 0 && world.picked ? -2 : world.pick(e.clientX, e.clientY); if (i !== -2) document.body.style.cursor = i >= 0 ? 'pointer' : ''; const c = DATA.courses[i]; if (c) $$('.course').forEach((a) => a.classList.toggle('on', +a.dataset.i === i)); } });
   addEventListener('pointerup', (e) => { if (drag && drag[2] < 5 && view.kind === 'home' && free(e)) { const c = DATA.courses[world.pick(e.clientX, e.clientY)]; if (c) { document.body.style.cursor = ''; location.hash = `#/${c.id}`; } } drag = null; });
   window.__atlas = { get world() { return world; }, get active() { return active; } };
